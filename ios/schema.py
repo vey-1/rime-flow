@@ -11,7 +11,7 @@ from tools import bootstrap, install
 
 def build(output):
     archive = Path(sys.argv[2])
-    if bootstrap.digest(archive) != "8cc95e4e52cd9bd0665e60943424c3f9c24b875ea67bf6ceb919a0bcf2e12212":
+    if bootstrap.digest(archive) != bootstrap.WANXIANG_SHA:
         raise ValueError("Unexpected Wanxiang source")
     with ZipFile(archive) as base, ZipFile(output, "w", ZIP_DEFLATED) as out:
         for name in base.namelist():
@@ -37,9 +37,10 @@ end
             out.writestr(name, data)
         # The optional LTS model is not bundled in this pilot.
         lines = dict(install.LINES)
-        lines.pop("translator/packs/@before 0")
+        lines["grammar"] = "null"
+        lines["speller/algebra"] = '["xlit/āáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜńňǹḿ/aaaaeeeeiiiioooouuuuvvvvvnnnm/"]'
         out.writestr(install.CUSTOM, install.add_block("", lines))
-        out.writestr("FLOW-SOURCES.txt", "Hamster wanxiang-mini (imfuxiao) with Flow lexicons from Wanxiang 18.4.0 by amzxyz and contributors, CC BY 4.0, "
+        out.writestr("FLOW-SOURCES.txt", "Wanxiang 18.4.0 by amzxyz and contributors, CC BY 4.0, "
                      "https://github.com/amzxyz/rime-wanxiang (Flow hooks added). "
                      "English data includes cspell software-terms, MIT. See tools/bootstrap.py.")
 

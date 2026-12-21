@@ -6,8 +6,7 @@ py="$scratch/venv/bin/python"
 "$py" -m pip install --only-binary=:all: pypinyin==0.55.0
 "$py" -B tools/bootstrap.py
 resources="$scratch/host/Resources/SharedSupport"
-cp "$resources/wanxiang-mini.zip" "$scratch/original.zip"
-"$py" -B ios/schema.py "$resources/wanxiang-mini.zip" "$scratch/original.zip"
+"$py" -B ios/schema.py "$resources/wanxiang-mini.zip" .work/rime-wanxiang-base-18.4.0.zip
 curl -fsSL --retry 3 https://www.lua.org/ftp/lua-5.4.8.tar.gz -o "$scratch/lua.tgz"
 echo "4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae  $scratch/lua.tgz" | shasum -a 256 -c -
 tar -xzf "$scratch/lua.tgz" -C "$scratch"
@@ -30,10 +29,24 @@ run_probe() {
   tail -12 "$scratch/$2.log"
   grep -E 'STATE |CAND |COMMIT |RESULT |wanxiang\.(prism|table)\.bin|loading dictionary|failed to load' "$scratch/$2.log" | tail -35 || true
 }
-unzip -q "$scratch/original.zip" -d "$scratch/stock"
+mkdir "$scratch/stock"
+cd "$scratch/stock"
+printf 'config_version: "99999"\nschema_list: [{schema: wanxiang}]\nmenu: {page_size: 5}\n' > default.yaml
+cat > wanxiang.schema.yaml <<'SCHEMA'
+schema: {schema_id: wanxiang, name: Test, version: "1"}
+engine:
+  processors: [speller, selector, express_editor]
+  segmentors: [abc_segmentor, fallback_segmentor]
+  translators: [script_translator]
+translator: {dictionary: scratch, enable_user_dict: false}
+speller: {alphabet: abcdefghijklmnopqrstuvwxyz}
+SCHEMA
+printf '%b' '---\nname: scratch\nversion: "1"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n山\tshan\t100\n河\the\t100\n山河\tshan he\t500\n' > scratch.dict.yaml
+cd "$scratch/host"
 run_probe stock stock
 run_probe base deploy
 ls -lh "$scratch/base/build"
+grep -A4 '^  algebra:' "$scratch/base/build/wanxiang.schema.yaml" || true
 grep -E '^[EF]|error|failed' "$scratch/deploy.log" | head -30 || true
 grep -E 'mixed_|dictionary:|language:|algebra:' "$scratch/base/build/wanxiang.schema.yaml" | head -35 || true
 test -s "$scratch/base/build/wanxiang.table.bin"

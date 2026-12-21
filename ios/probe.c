@@ -50,6 +50,13 @@ int main(int argc, char **argv) {
     RimeSessionId s = RimeCreateSession();
     if (!s || !RimeSelectSchema(s, "wanxiang")) return 3;
     RimeSetOption(s, "ascii_mode", False);
+    if (!strcmp(argv[3], "stock")) {
+        int ok = check(s, "shanhe", "山河");
+        printf("CONTROL tiny=%d\n", ok);
+        RimeDestroySession(s);
+        RimeFinalize();
+        return ok ? 0 : 4;
+    }
     int mixed = check(s, "bangwocheckyixia", "帮我 check 一下");
     int pure = check(s, "nihao", "你好");
     printf("RESULT mode=%s loaded=%d mixed=%d pure=%d\n", argv[3], flow_loads, mixed, pure);
