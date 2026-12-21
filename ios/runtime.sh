@@ -6,7 +6,8 @@ py="$scratch/venv/bin/python"
 "$py" -m pip install --only-binary=:all: pypinyin==0.55.0
 "$py" -B tools/bootstrap.py
 resources="$scratch/host/Resources/SharedSupport"
-"$py" -B ios/schema.py "$resources/wanxiang-mini.zip" .work/rime-wanxiang-base-18.4.0.zip
+cp "$resources/wanxiang-mini.zip" "$scratch/original.zip"
+"$py" -B ios/schema.py "$resources/wanxiang-mini.zip" "$scratch/original.zip"
 curl -fsSL --retry 3 https://www.lua.org/ftp/lua-5.4.8.tar.gz -o "$scratch/lua.tgz"
 echo "4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae  $scratch/lua.tgz" | shasum -a 256 -c -
 tar -xzf "$scratch/lua.tgz" -C "$scratch"
@@ -27,7 +28,10 @@ unzip -q "$resources/wanxiang-mini.zip" -d "$scratch/base"
 run_probe() {
   xcrun simctl spawn "$device" "$scratch/probe" "$scratch/shared" "$scratch/$1" "$2" > "$scratch/$2.log" 2>&1 || { tail -40 "$scratch/$2.log"; return 1; }
   tail -12 "$scratch/$2.log"
+  grep -E 'STATE |CAND |COMMIT |RESULT |wanxiang\.(prism|table)\.bin|loading dictionary|failed to load' "$scratch/$2.log" | tail -35 || true
 }
+unzip -q "$scratch/original.zip" -d "$scratch/stock"
+run_probe stock stock
 run_probe base deploy
 ls -lh "$scratch/base/build"
 grep -E '^[EF]|error|failed' "$scratch/deploy.log" | head -30 || true

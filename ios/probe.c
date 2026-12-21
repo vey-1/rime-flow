@@ -33,14 +33,19 @@ int main(int argc, char **argv) {
     t.shared_data_dir = argv[1];
     t.user_data_dir = argv[2];
     t.app_name = "rime.flowprobe";
-    t.min_log_level = 1;
+    t.distribution_name = "Hamster";
+    t.distribution_code_name = "Hamster";
+    t.distribution_version = "1";
+    t.min_log_level = 0;
     RimeSetup(&t);
     RimeInitialize(&t);
-    if (!strcmp(argv[3], "deploy")) {
+    if (!strcmp(argv[3], "deploy") || !strcmp(argv[3], "stock")) {
         RimeStartMaintenance(True);
         RimeJoinMaintenanceThread();
-        RimeFinalize();
-        return 0;
+        if (!strcmp(argv[3], "deploy")) {
+            RimeFinalize();
+            return 0;
+        }
     }
     RimeSessionId s = RimeCreateSession();
     if (!s || !RimeSelectSchema(s, "wanxiang")) return 3;
