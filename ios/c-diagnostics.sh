@@ -26,7 +26,7 @@ SCHEMA
 printf '%b' '---\nname: scratch\nversion: "1"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n山\tshan\t100\n河\the\t100\n山河\tshan he\t500\n' > scratch.dict.yaml
 cd "$scratch/host"
 "${sim[@]}" -DSTOCK_HOST -IPackages/RimeKit/Sources/C "$root/ios/probe.c" \
-  Frameworks/*/ios-*simulator/*.a -lc++ -lz -liconv -framework Foundation -framework Security -framework UIKit -o "$scratch/bare"
+  Frameworks/*/ios-*simulator/*.a -lc++ -lz -liconv -framework Foundation -framework Security -framework UIKit -o "$scratch/bare-host"
 for test in bare table trace; do
   ditto "$scratch/stock" "$scratch/$test"
   schema="$scratch/$test/wanxiang.schema.yaml"
@@ -39,7 +39,7 @@ for test in bare table trace; do
     sed -i '' 's/\[script_translator\]/["lua_translator@*trace", script_translator]/' "$schema"
   fi
   echo "DIAGNOSTIC $test"
-  run_probe "$test" stock bare || true
+  run_probe "$test" stock bare-host || true
   grep -E 'TRACE|error|load.*component|entry count|syllables|entries|dictionary.*loaded' "$scratch/stock.log" | tail -24 || true
 done
 run_probe stock stock
