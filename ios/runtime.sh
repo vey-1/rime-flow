@@ -11,12 +11,18 @@ curl -fsSL --retry 3 https://www.lua.org/ftp/lua-5.4.8.tar.gz -o "$scratch/lua.t
 echo "4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae  $scratch/lua.tgz" | shasum -a 256 -c -
 tar -xzf "$scratch/lua.tgz" -C "$scratch"
 lua="$scratch/lua-5.4.8/src"
-rustup target add x86_64-apple-ios
-cargo rustc --locked --release --lib --target x86_64-apple-ios --crate-type staticlib
-simlib="$root/target/x86_64-apple-ios/release/librime_mixed_input.a"
+arch=$(uname -m)
+case "$arch" in
+  arm64) target=aarch64-apple-ios-sim ;;
+  x86_64) target=x86_64-apple-ios ;;
+  *) exit 2 ;;
+esac
+rustup target add "$target"
+cargo rustc --locked --release --lib --target "$target" --crate-type staticlib
+simlib="$root/target/$target/release/librime_mixed_input.a"
 cd "$scratch/host"
 xcrun -sdk iphoneos clang -target arm64-apple-ios15.0 -I"$lua" -c "$root/ios/bridge.c" -o "$scratch/bridge.o"
-sim=(xcrun -sdk iphonesimulator clang -target x86_64-apple-ios15.0-simulator)
+sim=(xcrun -sdk iphonesimulator clang -target "$arch-apple-ios15.0-simulator")
 "${sim[@]}" -DFLOW_PROBE -I"$lua" -IPackages/RimeKit/Sources/C "$root/ios/bridge.c" "$root/ios/probe.c" "$simlib" \
   Frameworks/*/ios-*simulator/*.a -lc++ -lz -liconv -framework Foundation -framework Security -framework UIKit \
   -o "$scratch/probe"

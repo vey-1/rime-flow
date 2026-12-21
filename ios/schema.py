@@ -38,7 +38,6 @@ end
         # The optional LTS model is not bundled in this pilot.
         lines = dict(install.LINES)
         lines["grammar"] = "null"
-        lines["speller/algebra"] = '["xlit/āáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜńňǹḿ/aaaaeeeeiiiioooouuuuvvvvvnnnm/"]'
         out.writestr(install.CUSTOM, install.add_block("", lines))
         out.writestr("FLOW-SOURCES.txt", "Wanxiang 18.4.0 by amzxyz and contributors, CC BY 4.0, "
                      "https://github.com/amzxyz/rime-wanxiang (Flow hooks added). "

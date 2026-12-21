@@ -5,6 +5,11 @@ extern int flow_enabled, flow_loads;
 static int check(RimeSessionId s, const char *keys, const char *want) {
     RimeClearComposition(s);
     for (const char *p = keys; *p; ++p) RimeProcessKey(s, *p, 0);
+    RimeCandidateListIterator it = {0};
+    if (RimeCandidateListBegin(s, &it)) {
+        if (RimeCandidateListNext(&it)) printf("ITER %s %s\n", keys, it.candidate.text);
+        RimeCandidateListEnd(&it);
+    }
     RIME_STRUCT(RimeContext, context);
     if (RimeGetContext(s, &context)) {
         printf("STATE %s preedit=%s count=%d english=%d ascii=%d\n", keys,
