@@ -5,6 +5,8 @@
 extern int luaopen_rime_mixed_split(lua_State *);
 #ifdef FLOW_PROBE
 int flow_enabled, flow_loads;
+void flow_reset(int enabled) { flow_enabled = enabled; flow_loads = 0; }
+int flow_count(void) { return flow_loads; }
 static int counted(lua_State *L) {
     int n = luaopen_rime_mixed_split(L);
     if (n == 1 && lua_isfunction(L, -1)) ++flow_loads;
