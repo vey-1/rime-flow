@@ -35,6 +35,26 @@ grep -E 'mixed_|dictionary:|language:|algebra:' "$scratch/base/build/wanxiang.sc
 test -s "$scratch/base/build/wanxiang.table.bin"
 test -s "$scratch/base/build/wanxiang.prism.bin"
 test -s "$scratch/base/build/wanxiang.schema.yaml" || { tail -45 "$scratch/deploy.log"; exit 1; }
+for variant in native plain; do
+  ditto "$scratch/base" "$scratch/$variant"
+  python3 - "$scratch/$variant/build/wanxiang.schema.yaml" "$variant" <<'PY'
+from pathlib import Path
+import sys, re
+p = Path(sys.argv[1])
+s = p.read_text()
+keys = {"filters": ["uniquifier"]}
+if sys.argv[2] == "native":
+    keys.update(processors=["speller", "selector", "express_editor"],
+                segmentors=["abc_segmentor", "fallback_segmentor"], translators=["script_translator"])
+for key, values in keys.items():
+    s, n = re.subn(r"^  " + key + r":\n(?:    - .*\n)+",
+                   "  " + key + ":\n" + "".join("    - " + v + "\n" for v in values), s, flags=re.M)
+    assert n == 1, key
+p.write_text(s)
+PY
+  echo "DIAGNOSTIC $variant"
+  run_probe "$variant" "$variant"
+done
 for mode in off on; do
   ditto "$scratch/base" "$scratch/$mode"
   run_probe "$mode" "$mode"

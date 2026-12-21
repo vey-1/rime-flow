@@ -36,7 +36,11 @@ end
 """ + data[data.index(b"\n-- English words the user picked"):]
             out.writestr(name, data)
         # The optional LTS model is not bundled in this pilot.
-        out.writestr(install.CUSTOM, install.add_block("", {**install.LINES, "grammar": "null"}))
+        lines = {k: v for k, v in install.LINES.items() if not k.startswith("engine/filters/")}
+        lines["grammar"] = "null"
+        lines["engine/filters"] = ('["lua_filter@*mixed_hooks*D", "lua_filter@*mixed_hooks*R", '
+                                   '"lua_filter@*mixed_hooks*E", "lua_filter@*mixed_hooks*F", uniquifier]')
+        out.writestr(install.CUSTOM, install.add_block("", lines))
         out.writestr("FLOW-SOURCES.txt", "Wanxiang 18.4.0 by amzxyz and contributors, CC BY 4.0, "
                      "https://github.com/amzxyz/rime-wanxiang (Flow hooks added). "
                      "English data includes cspell software-terms, MIT. See tools/bootstrap.py.")

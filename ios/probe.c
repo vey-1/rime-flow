@@ -7,6 +7,9 @@ static int check(RimeSessionId s, const char *keys, const char *want) {
     for (const char *p = keys; *p; ++p) RimeProcessKey(s, *p, 0);
     RIME_STRUCT(RimeContext, context);
     if (RimeGetContext(s, &context)) {
+        printf("STATE %s preedit=%s count=%d english=%d ascii=%d\n", keys,
+            context.composition.preedit ? context.composition.preedit : "-", context.menu.num_candidates,
+            RimeGetOption(s, "english"), RimeGetOption(s, "ascii_mode"));
         for (int i=0; i<context.menu.num_candidates && i<6; ++i)
             printf("CAND %s %d %s\n",keys,i,context.menu.candidates[i].text);
         RimeFreeContext(&context);
@@ -30,7 +33,7 @@ int main(int argc, char **argv) {
     t.shared_data_dir = argv[1];
     t.user_data_dir = argv[2];
     t.app_name = "rime.flowprobe";
-    t.min_log_level = 2;
+    t.min_log_level = 1;
     RimeSetup(&t);
     RimeInitialize(&t);
     if (!strcmp(argv[3], "deploy")) {
