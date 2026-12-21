@@ -35,7 +35,8 @@ def build(output):
 end
 """ + data[data.index(b"\n-- English words the user picked"):]
             out.writestr(name, data)
-        out.writestr(install.CUSTOM, install.add_block("", install.LINES))
+        # The optional LTS model is not bundled in this pilot.
+        out.writestr(install.CUSTOM, install.add_block("", {**install.LINES, "grammar": "null"}))
         out.writestr("FLOW-SOURCES.txt", "Wanxiang 18.4.0 by amzxyz and contributors, CC BY 4.0, "
                      "https://github.com/amzxyz/rime-wanxiang (Flow hooks added). "
                      "English data includes cspell software-terms, MIT. See tools/bootstrap.py.")

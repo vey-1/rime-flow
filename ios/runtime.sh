@@ -29,10 +29,16 @@ run_probe() {
   tail -12 "$scratch/$2.log"
 }
 run_probe base deploy
+ls -lh "$scratch/base/build"
+grep -E '^[EF]|error|failed' "$scratch/deploy.log" | head -30 || true
+grep -E 'mixed_|dictionary:|language:|algebra:' "$scratch/base/build/wanxiang.schema.yaml" | head -35 || true
+test -s "$scratch/base/build/wanxiang.table.bin"
+test -s "$scratch/base/build/wanxiang.prism.bin"
 test -s "$scratch/base/build/wanxiang.schema.yaml" || { tail -45 "$scratch/deploy.log"; exit 1; }
 for mode in off on; do
   ditto "$scratch/base" "$scratch/$mode"
   run_probe "$mode" "$mode"
+  grep -E 'CAND |^E' "$scratch/$mode.log" | head -30 || true
   grep -E '^(COMMIT |RESULT |NO_COMMIT )' "$scratch/$mode.log" >> "$root/out/runtime.txt"
 done
 grep 'RESULT mode=off loaded=0 mixed=0 pure=1' "$root/out/runtime.txt"

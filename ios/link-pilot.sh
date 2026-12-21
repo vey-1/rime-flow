@@ -33,12 +33,19 @@ s = re.sub(r'isa = XCBuildConfiguration;[^}]*?\n\s*};', change, s)
 assert s.count(sys.argv[2]) == 4
 p.write_text(s)
 PY
+python3 "$root/ios/standalone.py"
 xcodebuild -quiet -project Hamster.xcodeproj -scheme Hamster -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$scratch/build" \
   CODE_SIGNING_ALLOWED=NO COPY_PHASE_STRIP=NO STRIP_INSTALLED_PRODUCT=NO build \
   > ../xcode.log 2>&1 || { grep -E 'error:|fatal:' ../xcode.log | tail -35; tail -20 ../xcode.log; exit 1; }
 app="$scratch/build/Build/Products/Release-iphoneos/Hamster.app"
 ext="$app/PlugIns/HamsterKeyboard.appex"
+ditto "$scratch/shared" "$ext/FlowSupport"
+ditto "$scratch/base" "$ext/FlowSeed"
+test -s "$ext/FlowSeed/build/wanxiang.schema.yaml"
+test -s "$ext/FlowSupport/hamster.yaml"
+test -s "$ext/FlowSeed/mixed-input/pinyin.tsv"
+test -s "$ext/FlowSeed/lua/mixed_split.lua"
 binary="$ext/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$ext/Info.plist")"
 file "$binary" | tee "$root/out/link.txt"
 nm "$binary" > ../symbols.txt

@@ -5,6 +5,12 @@ extern int flow_enabled, flow_loads;
 static int check(RimeSessionId s, const char *keys, const char *want) {
     RimeClearComposition(s);
     for (const char *p = keys; *p; ++p) RimeProcessKey(s, *p, 0);
+    RIME_STRUCT(RimeContext, context);
+    if (RimeGetContext(s, &context)) {
+        for (int i=0; i<context.menu.num_candidates && i<6; ++i)
+            printf("CAND %s %d %s\n",keys,i,context.menu.candidates[i].text);
+        RimeFreeContext(&context);
+    }
     RimeProcessKey(s, 32, 0);
     RIME_STRUCT(RimeCommit, c);
     if (!RimeGetCommit(s, &c)) {
