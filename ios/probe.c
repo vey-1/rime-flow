@@ -1,0 +1,45 @@
+#include <stdio.h>
+#include <string.h>
+#include "rime_api.h"
+extern int flow_enabled, flow_loads;
+static int check(RimeSessionId s, const char *keys, const char *want) {
+    RimeClearComposition(s);
+    for (const char *p = keys; *p; ++p) RimeProcessKey(s, *p, 0);
+    RimeProcessKey(s, 32, 0);
+    RIME_STRUCT(RimeCommit, c);
+    if (!RimeGetCommit(s, &c)) {
+        printf("NO_COMMIT %s\n", keys);
+        return 0;
+    }
+    printf("COMMIT %s = %s\n", keys, c.text);
+    int match = !strcmp(c.text, want);
+    RimeFreeCommit(&c);
+    return match;
+}
+int main(int argc, char **argv) {
+    if (argc != 4) return 2;
+    setbuf(stdout, NULL);
+    flow_enabled = !strcmp(argv[3], "on");
+    RIME_STRUCT(RimeTraits, t);
+    t.shared_data_dir = argv[1];
+    t.user_data_dir = argv[2];
+    t.app_name = "rime.flowprobe";
+    t.min_log_level = 2;
+    RimeSetup(&t);
+    RimeInitialize(&t);
+    if (!strcmp(argv[3], "deploy")) {
+        RimeStartMaintenance(True);
+        RimeJoinMaintenanceThread();
+        RimeFinalize();
+        return 0;
+    }
+    RimeSessionId s = RimeCreateSession();
+    if (!s || !RimeSelectSchema(s, "wanxiang")) return 3;
+    RimeSetOption(s, "ascii_mode", False);
+    int mixed = check(s, "bangwocheckyixia", "帮我 check 一下");
+    int pure = check(s, "nihao", "你好");
+    printf("RESULT mode=%s loaded=%d mixed=%d pure=%d\n", argv[3], flow_loads, mixed, pure);
+    RimeDestroySession(s);
+    RimeFinalize();
+    return 0;
+}

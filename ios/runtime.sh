@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Sourced after make schema in the isolated host checkout.
+cd "$root"
+python3 -m venv "$scratch/venv"
+py="$scratch/venv/bin/python"
+"$py" -m pip install --only-binary=:all: pypinyin==0.55.0
+"$py" -B tools/bootstrap.py
+resources="$scratch/host/Resources/SharedSupport"
+"$py" -B ios/schema.py "$resources/wanxiang-mini.zip" .work/rime-wanxiang-base-18.4.0.zip
+curl -fsSL --retry 3 https://www.lua.org/ftp/lua-5.4.8.tar.gz -o "$scratch/lua.tgz"
+echo "4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae  $scratch/lua.tgz" | shasum -a 256 -c -
+tar -xzf "$scratch/lua.tgz" -C "$scratch"
+lua="$scratch/lua-5.4.8/src"
+rustup target add x86_64-apple-ios
+cargo rustc --locked --release --lib --target x86_64-apple-ios --crate-type staticlib
+simlib="$root/target/x86_64-apple-ios/release/librime_mixed_input.a"
+cd "$scratch/host"
+xcrun -sdk iphoneos clang -target arm64-apple-ios15.0 -I"$lua" -c "$root/ios/bridge.c" -o "$scratch/bridge.o"
+sim=(xcrun -sdk iphonesimulator clang -target x86_64-apple-ios15.0-simulator)
+"${sim[@]}" -DFLOW_PROBE -I"$lua" -IPackages/RimeKit/Sources/C "$root/ios/bridge.c" "$root/ios/probe.c" "$simlib" \
+  Frameworks/*/ios-*simulator/*.a -lc++ -lz -liconv -framework Foundation -framework Security -framework UIKit \
+  -o "$scratch/probe"
+device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
+xcrun simctl bootstatus "$device" -b
+unzip -q "$resources/SharedSupport.zip" -d "$scratch/shared"
+unzip -q "$resources/wanxiang-mini.zip" -d "$scratch/base"
+run_probe() {
+  xcrun simctl spawn "$device" "$scratch/probe" "$scratch/shared" "$scratch/$1" "$2" > "$scratch/$2.log" 2>&1 || { tail -40 "$scratch/$2.log"; return 1; }
+  tail -12 "$scratch/$2.log"
+}
+run_probe base deploy
+test -s "$scratch/base/build/wanxiang.schema.yaml" || { tail -45 "$scratch/deploy.log"; exit 1; }
+for mode in off on; do
+  ditto "$scratch/base" "$scratch/$mode"
+  run_probe "$mode" "$mode"
+  grep -E '^(COMMIT |RESULT |NO_COMMIT )' "$scratch/$mode.log" >> "$root/out/runtime.txt"
+done
+grep 'RESULT mode=off loaded=0 mixed=0 pure=1' "$root/out/runtime.txt"
+grep -E 'RESULT mode=on loaded=[1-9][0-9]* mixed=1 pure=1' "$root/out/runtime.txt"
+xcrun simctl shutdown "$device"

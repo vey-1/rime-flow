@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Link-only experiment. No signing, runtime registration or personal data.
+# Isolated runtime pilot, with public data only and no signing.
 set -euo pipefail
 root="$PWD"
 scratch=$(mktemp -d)
@@ -18,19 +18,19 @@ cd host
 strings Frameworks/librime.xcframework/ios-arm64/librime.a > ../strings.txt
 grep -F 'Lua 5.4.8' ../strings.txt | head -c 200
 make schema > ../schema.log 2>&1 || { tail -40 ../schema.log; exit 1; }
-# Apply the link flags only to the keyboard, not Swift package dependencies.
-python3 - "$lib" <<'PY'
+source "$root/ios/runtime.sh"
+python3 - "$lib" "$scratch/bridge.o" <<'PY'
 from pathlib import Path
 import re, sys
 p = Path('Hamster.xcodeproj/project.pbxproj')
 s = p.read_text()
 def change(m):
     block = m[0]
-    if 'PRODUCT_BUNDLE_IDENTIFIER = dev.fuxiao.app.Hamster.HamsterKeyboard;' in block:
-        return block.replace('OTHER_LDFLAGS = "";', 'OTHER_LDFLAGS = ("$(inherited)", "-Wl,-u,_luaopen_rime_mixed_split", "' + sys.argv[1] + '");')
+    if 'PRODUCT_BUNDLE_IDENTIFIER = dev.fuxiao.app.Hamster' in block:
+        return block.replace('OTHER_LDFLAGS = "";', 'OTHER_LDFLAGS = ("$(inherited)", "' + sys.argv[2] + '", "' + sys.argv[1] + '");')
     return block
 s = re.sub(r'isa = XCBuildConfiguration;[^}]*?\n\s*};', change, s)
-assert s.count('_luaopen_rime_mixed_split') == 2
+assert s.count(sys.argv[2]) == 4
 p.write_text(s)
 PY
 xcodebuild -quiet -project Hamster.xcodeproj -scheme Hamster -configuration Release \
@@ -45,6 +45,6 @@ nm "$binary" > ../symbols.txt
 grep -E ' [Tt] _luaopen_rime_mixed_split$' ../symbols.txt | tee -a "$root/out/link.txt"
 ditto "$app" "$root/out/Payload/Hamster.app"
 cd "$root/out"
-ditto -c -k --keepParent Payload ios-unsigned-link-only.ipa
-unzip -tq ios-unsigned-link-only.ipa
-shasum -a 256 ios-unsigned-link-only.ipa | tee -a link.txt
+ditto -c -k --keepParent Payload ios-unsigned-runtime.ipa
+unzip -tq ios-unsigned-runtime.ipa
+shasum -a 256 ios-unsigned-runtime.ipa | tee -a link.txt
