@@ -1,0 +1,25 @@
+name: Lua-only keyboard pilot
+on:
+  push:
+    branches: [codex/ios-lua-pilot]
+    paths: ['ios/lua-pilot/**', '.github/workflows/ios-lua.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.repository == 'vey-1/rime-flow'
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test public schema without any Flow native library
+        run: bash ios/lua-pilot/check.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: flow-lua
+          path: |
+            out/Flow-Lua-Pilot.zip
+            out/result.txt
+          retention-days: 5
