@@ -31,7 +31,7 @@ xcrun simctl bootstatus "$device" -b
 unzip -q "$resources/SharedSupport.zip" -d "$scratch/shared"
 unzip -q "$resources/wanxiang-mini.zip" -d "$scratch/base"
 run_probe() {
-  xcrun simctl spawn "$device" "$scratch/probe" "$scratch/shared" "$scratch/$1" "$2" > "$scratch/$2.log" 2>&1 || { tail -40 "$scratch/$2.log"; return 1; }
+  xcrun simctl spawn "$device" "$scratch/${3:-probe}" "$scratch/shared" "$scratch/$1" "$2" > "$scratch/$2.log" 2>&1 || { tail -25 "$scratch/$2.log"; return 1; }
   tail -12 "$scratch/$2.log"
   grep -E 'STATE |CAND |COMMIT |RESULT |wanxiang\.(prism|table)\.bin|loading dictionary|failed to load' "$scratch/$2.log" | tail -35 || true
 }
@@ -49,6 +49,23 @@ speller: {alphabet: abcdefghijklmnopqrstuvwxyz}
 SCHEMA
 printf '%b' '---\nname: scratch\nversion: "1"\nsort: by_weight\nuse_preset_vocabulary: false\n...\n山\tshan\t100\n河\the\t100\n山河\tshan he\t500\n' > scratch.dict.yaml
 cd "$scratch/host"
+"${sim[@]}" -DSTOCK_HOST -IPackages/RimeKit/Sources/C "$root/ios/probe.c" \
+  Frameworks/*/ios-*simulator/*.a -lc++ -lz -liconv -framework Foundation -framework Security -framework UIKit -o "$scratch/bare"
+for test in bare table trace; do
+  ditto "$scratch/stock" "$scratch/$test"
+  schema="$scratch/$test/wanxiang.schema.yaml"
+  if [ "$test" = table ]; then
+    sed -i '' 's/script_translator/table_translator/' "$schema"
+    printf '山河\tshanhe\t500\n' >> "$scratch/$test/scratch.dict.yaml"
+  elif [ "$test" = trace ]; then
+    mkdir -p "$scratch/trace/lua"
+    cp "$root/ios/trace.lua" "$scratch/trace/lua/"
+    sed -i '' 's/\[script_translator\]/["lua_translator@*trace", script_translator]/' "$schema"
+  fi
+  echo "DIAGNOSTIC $test"
+  run_probe "$test" stock bare || true
+  grep -E 'TRACE|error|load.*component|entry count|syllables|entries|dictionary.*loaded' "$scratch/stock.log" | tail -24 || true
+done
 run_probe stock stock
 run_probe base deploy
 ls -lh "$scratch/base/build"

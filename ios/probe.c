@@ -1,10 +1,23 @@
 #include <stdio.h>
 #include <string.h>
 #include "rime_api.h"
+#ifdef STOCK_HOST
+static int flow_enabled, flow_loads;
+#else
 extern int flow_enabled, flow_loads;
+#endif
 static int check(RimeSessionId s, const char *keys, const char *want) {
     RimeClearComposition(s);
-    for (const char *p = keys; *p; ++p) RimeProcessKey(s, *p, 0);
+    for (const char *p = keys; *p; ++p) {
+        int used = RimeProcessKey(s, *p, 0);
+        if (!strcmp(keys, "shanhe")) {
+            RIME_STRUCT(RimeContext, step);
+            if (RimeGetContext(s, &step)) {
+                printf("STEP %c used=%d pos=%d count=%d\n", *p, used, step.composition.cursor_pos, step.menu.num_candidates);
+                RimeFreeContext(&step);
+            }
+        }
+    }
     RimeCandidateListIterator it = {0};
     if (RimeCandidateListBegin(s, &it)) {
         if (RimeCandidateListNext(&it)) printf("ITER %s %s\n", keys, it.candidate.text);
