@@ -12,7 +12,7 @@ concurrency:
 jobs:
   keyboard:
     if: github.repository == 'vey-1/rime-flow'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
