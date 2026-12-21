@@ -1,0 +1,30 @@
+name: iOS keyboard link pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/ios-pilot]
+    paths: ['.github/workflows/ios-pilot.yml', 'ios/**', 'src/**', 'Cargo.*', 'build.rs']
+permissions:
+  contents: read
+concurrency:
+  group: ios-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  keyboard:
+    if: github.repository == 'vey-1/rime-flow'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Rust and unsigned keyboard
+        run: bash ios/link-pilot.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-link-pilot
+          path: |
+            out/*.ipa
+            out/link.txt
+          if-no-files-found: error
+          retention-days: 5

@@ -7,6 +7,7 @@ use std::{fs, io, path::Path};
     not(test),
     any(
         windows,
+        target_os = "ios",
         target_os = "android",
         all(target_os = "linux", feature = "lua55")
     )
